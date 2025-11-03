@@ -1,54 +1,48 @@
-"""Post model and database operations"""
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
-from sqlalchemy.orm import relationship
-from datetime import datetime
-from app.database.db import Base
+"""Post model and data structures"""
+from pydantic import BaseModel
+from typing import List, Dict
 
-class Post(Base):
-    """Post database model"""
-    __tablename__ = "posts"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    title = Column(String(200), nullable=False)
-    content = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    # Relationships
-    likes = relationship("Like", back_populates="post", cascade="all, delete-orphan")
-    comments = relationship("Comment", back_populates="post", cascade="all, delete-orphan")
-    
-    @property
-    def like_count(self):
-        """Get total number of likes"""
-        return len(self.likes)
-    
-    @property
-    def comment_count(self):
-        """Get total number of comments"""
-        return len(self.comments)
+class Post(BaseModel):
+    """Post data model"""
+    id: int
+    title: str
+    content: str
+    likes: int = 0
+    comments: List[str] = []
 
-class Like(Base):
-    """Like database model"""
-    __tablename__ = "likes"
+class PostDatabase:
+    """In-memory post database"""
+    def __init__(self):
+        self._posts: Dict[int, Post] = {}
     
-    id = Column(Integer, primary_key=True, index=True)
-    post_id = Column(Integer, ForeignKey("posts.id"), nullable=False)
-    user_identifier = Column(String(100), nullable=True)  # For future user system
-    created_at = Column(DateTime, default=datetime.utcnow)
+    def create_post(self, post: Post) -> Post:
+        """Create a new post"""
+        if post.id in self._posts:
+            raise ValueError("Post already exists!")
+        self._posts[post.id] = post
+        return post
     
-    # Relationships
-    post = relationship("Post", back_populates="likes")
+    def get_post(self, post_id: int) -> Post:
+        """Get a post by ID"""
+        if post_id not in self._posts:
+            raise ValueError("Post not found!")
+        return self._posts[post_id]
+    
+    def get_all_posts(self) -> List[Post]:
+        """Get all posts"""
+        return list(self._posts.values())
+    
+    def like_post(self, post_id: int) -> int:
+        """Like a post and return new like count"""
+        post = self.get_post(post_id)
+        post.likes += 1
+        return post.likes
+    
+    def add_comment(self, post_id: int, comment: str) -> List[str]:
+        """Add comment to post and return all comments"""
+        post = self.get_post(post_id)
+        post.comments.append(comment)
+        return post.comments
 
-class Comment(Base):
-    """Comment database model"""
-    __tablename__ = "comments"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    post_id = Column(Integer, ForeignKey("posts.id"), nullable=False)
-    content = Column(Text, nullable=False)
-    author_name = Column(String(100), nullable=True)  # Optional author name
-    created_at = Column(DateTime, default=datetime.utcnow)
-    
-    # Relationships
-    post = relationship("Post", back_populates="comments")
+# Global database instance
+post_db = PostDatabase()

@@ -4,7 +4,6 @@ from flask_cors import CORS
 from app.config import config
 from app.api.recipe_routes import recipe_bp
 from app.api.post_routes import post_bp
-from app.database.db import create_tables
 import os
 
 def create_app(config_name=None):
@@ -17,10 +16,6 @@ def create_app(config_name=None):
     
     # Enable CORS
     CORS(app)
-    
-    # Initialize database tables
-    with app.app_context():
-        create_tables()
     
     # Register blueprints
     app.register_blueprint(recipe_bp)
@@ -42,8 +37,6 @@ def create_app(config_name=None):
                 "posts": {
                     "create": "POST /api/posts/",
                     "list": "GET /api/posts/",
-                    "get": "GET /api/posts/{id}",
-                    "delete": "DELETE /api/posts/{id}",
                     "like": "POST /api/posts/{id}/like",
                     "comment": "POST /api/posts/{id}/comment"
                 }
